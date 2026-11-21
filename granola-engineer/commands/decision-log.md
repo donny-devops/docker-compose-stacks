@@ -8,9 +8,7 @@ Follow the `decision-log` skill.
    Default to `list_meetings` with `time_range: last_30_days` if empty. Use
    `list_meeting_folders` → `folder_id` to scope to one project when named.
 
-2. Find decisions with `query_granola_meetings` ("list the technical decisions
-   made and the reasoning") and/or `get_meetings` on specific IDs. Confirm exact
-   wording of any contested decision with `get_meeting_transcript`.
+2. Find decisions only within the scoped meeting IDs from step 1 with `get_meetings` (batch IDs in groups of at most 10); use `query_granola_meetings` only when its prompt can include the same scope. Confirm exact wording of any contested decision with `get_meeting_transcript`.
 
 3. Write one ADR per decision, numbered sequentially, each with: Status
    (`accepted` or `proposed`), Date, Source citation, Context, Decision,
