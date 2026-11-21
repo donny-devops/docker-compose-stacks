@@ -10,9 +10,9 @@ Follow the `engineering-standup` skill.
    `$ARGUMENTS` says "last week") and involvement `captured_by_me: true` and
    `listed_as_participant: true`.
 
-3. Call `get_meetings` on the returned meeting IDs to read summaries and notes,
-   or use `query_granola_meetings` to summarize your work, next steps, and
-   blockers from those meetings.
+3. Call `get_meetings` in batches of at most 10 returned meeting IDs and merge the
+   summaries and notes, or use `query_granola_meetings` to summarize your work,
+   next steps, and blockers from those meetings.
 
 4. Categorize into **Done**, **Doing**, and **Blockers** (3-6 bullets each),
    merging duplicates across meetings.
