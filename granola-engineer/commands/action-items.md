@@ -10,8 +10,8 @@ Follow the `action-items-to-tasks` skill.
    - If empty, default to `list_meetings` with `time_range: this_week` and
      involvement `captured_by_me: true` / `listed_as_participant: true`.
 
-2. Read content with `get_meetings` on the relevant IDs (or
-   `query_granola_meetings` "list all engineering action items and owners").
+2. Read content with `get_meetings` on the scoped IDs in batches of at most 10; use
+   `query_granola_meetings` only when the query carries the same scope from step 1.
 
 3. Extract each item as Task / Owner (`unassigned` if unstated) / Due (`none`
    if unstated) / Source (with the citation link). Deduplicate and split
