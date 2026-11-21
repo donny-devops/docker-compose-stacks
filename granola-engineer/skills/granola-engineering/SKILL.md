@@ -26,7 +26,8 @@ meeting-to-spec, standup, decision log) build on the tool-selection rules here.
    first to confirm identity and `mcp_note_access.scopes`.
 2. Discover: `query_granola_meetings` for a question, or `list_meetings`
    (+ `list_meeting_folders`) to enumerate candidates.
-3. Drill in: `get_meetings` on the specific IDs; `get_meeting_transcript` only
+3. Drill in: follow all `list_meetings` pages, then batch specific IDs into
+   `get_meetings` calls of at most 10 IDs; use `get_meeting_transcript` only
    when exact wording is required.
 4. Transform the content with the appropriate skill (tasks / spec / standup / ADR).
 
