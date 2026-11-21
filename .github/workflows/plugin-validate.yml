@@ -3,10 +3,10 @@ name: Validate granola-engineer plugin
 on:
   push:
     branches: [main]
-    paths: ['granola-engineer/**']
+    paths: ['granola-engineer/**', '.github/workflows/plugin-validate.yml']
   pull_request:
     branches: [main]
-    paths: ['granola-engineer/**']
+    paths: ['granola-engineer/**', '.github/workflows/plugin-validate.yml']
   workflow_dispatch:
 
 permissions:
