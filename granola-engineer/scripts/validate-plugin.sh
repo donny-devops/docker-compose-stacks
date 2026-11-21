@@ -51,7 +51,16 @@ PY
 frontmatter_has() {
   # $1 = file, rest = required keys
   local f="$1"; shift
-  awk 'NR==1 && $0=="---"{fm=1; next} fm && $0=="---"{exit} fm{print}' "$f"
+  awk '
+    NR == 1 && $0 == "---" { fm=1; next }
+    fm && $0 == "---" {
+      for (i = 1; i <= n; i++) print lines[i]
+      closed = 1
+      exit
+    }
+    fm { lines[++n] = $0; next }
+    END { if (!closed) print "__INVALID_FRONTMATTER__" }
+  ' "$f"
 }
 
 for skill in skills/*/SKILL.md; do
