@@ -1,166 +1,111 @@
 # Docker Compose Stacks
 
-A collection of **Docker Compose stacks** for quickly bringing up common development, demo, and self-hosted infrastructure setups.
+Self-hosted infrastructure as isolated Docker Compose stacks, plus a Claude
+Code / Cursor plugin that turns Granola meeting notes into engineering
+artifacts.
 
-## Overview
+[![CI](https://github.com/donny-devops/docker-compose-stacks/actions/workflows/ci.yml/badge.svg)](https://github.com/donny-devops/docker-compose-stacks/actions/workflows/ci.yml)
+[![Validate granola-engineer plugin](https://github.com/donny-devops/docker-compose-stacks/actions/workflows/plugin-validate.yml/badge.svg)](https://github.com/donny-devops/docker-compose-stacks/actions/workflows/plugin-validate.yml)
+[![Security Hygiene](https://github.com/donny-devops/docker-compose-stacks/actions/workflows/security-hygiene.yml/badge.svg)](https://github.com/donny-devops/docker-compose-stacks/actions/workflows/security-hygiene.yml)
 
-This repository organizes multiple `docker-compose` configurations into isolated stacks (folders), each representing a cohesive application or service group (for example: monitoring, logging, databases, or full web apps).[web:47][web:48]  
-Each stack is designed to be self-contained, with its own Compose file, environment configuration, and usage instructions.
+## Repository layout
 
-## Repository Structure
-
-```bash
+```text
 docker-compose-stacks/
-├── README.md
-├── stacks/
-│   ├── monitoring/
-│   │   ├── docker-compose.yml
-│   │   └── .env.example
-│   ├── logging/
-│   │   ├── docker-compose.yml
-│   │   └── .env.example
-│   ├── postgres/
-│   │   ├── docker-compose.yml
-│   │   └── .env.example
-│   └── ...
-└── shared/
-    ├── networks/
-    └── volumes/
+├── homelab-dashboard/      # Traefik, Homepage, Portainer, Heimdall, Uptime Kuma, Watchtower
+├── monitoring-analytics/   # Prometheus, Grafana, Alertmanager, Loki, Promtail, Jaeger, exporters
+├── granola-engineer/       # Claude Code / Cursor plugin: Granola MCP + engineering skills & commands
+└── .github/workflows/      # CI: YAML lint, compose validation, Trivy scan, plugin validation, secret hygiene
 ```
 
-> Adjust stack names to match your actual use cases (e.g., `prometheus-grafana`, `elasticsearch-kibana`, `minio`, `redis`).[web:52][web:55]
+Each stack is self-contained: its own `docker-compose.yml`, an `.env.example`
+to copy from, and named volumes for persistent data.
 
-## Getting Started
+## Prerequisites
 
-### Prerequisites
+- Docker Engine with Docker Compose v2
+- For the plugin: Claude Code or Cursor, and a Granola account
 
-- Docker Engine and Docker Compose v2 installed[web:53][web:56]
-- Basic familiarity with `docker compose up` / `docker compose down`
+## Stacks
 
-### Clone the Repository
+### homelab-dashboard
+
+Reverse-proxied dashboard and management tooling on a shared `homelab-proxy`
+network.
+
+| Service      | Purpose                          | Ports            |
+| ------------ | -------------------------------- | ---------------- |
+| Traefik      | Reverse proxy + TLS termination  | 80, 443, 8080    |
+| Homepage     | Start-page dashboard             | 3000             |
+| Portainer    | Container management UI          | 9000, 9443       |
+| Heimdall     | Application launcher             | 7080             |
+| Uptime Kuma  | Service uptime monitoring        | 3001             |
+| Watchtower   | Automatic image updates (04:00)  | —                |
 
 ```bash
-git clone https://github.com/your-username/docker-compose-stacks.git
-cd docker-compose-stacks
-```
-
-### Start a Stack
-
-Navigate into a stack directory and bring it up:
-
-```bash
-cd stacks/monitoring
-cp .env.example .env  # optional, then edit values
+cd homelab-dashboard
+cp .env.example .env   # set DOMAIN, TZ, PUID/PGID
 docker compose up -d
 ```
 
-To stop and remove containers:
+Let's Encrypt TLS is pre-wired but commented out in the compose file; set
+`ACME_EMAIL` and uncomment the `certificatesresolvers` lines to enable it.
+Watchtower Slack notifications are optional via `SLACK_WEBHOOK_URL`.
+
+### monitoring-analytics
+
+Metrics, logs, and tracing with provisioned Grafana dashboards. Prometheus,
+Alertmanager, Loki, and Promtail are configured from `./config/` (alert rules,
+Grafana provisioning and dashboards, Loki and Promtail configs).
+
+| Service        | Purpose                        | Ports                  |
+| -------------- | ------------------------------ | ---------------------- |
+| Prometheus     | Metrics collection & storage   | 9090                   |
+| Grafana        | Dashboards & visualisation     | 3000                   |
+| Alertmanager   | Alert routing & silencing      | 9093                   |
+| Node Exporter  | Host hardware/OS metrics       | 9100                   |
+| cAdvisor       | Container resource metrics     | 9101                   |
+| Loki           | Log aggregation                | 3100                   |
+| Promtail       | Log shipper → Loki             | —                      |
+| Jaeger         | Distributed tracing (OTLP)     | 16686, 4317, 4318      |
 
 ```bash
-docker compose down
-```
-
-If a stack uses named volumes, `docker compose down -v` can be used to remove them when you intentionally want to destroy data.[web:49]
-
-## Stack Conventions
-
-To keep stacks modular, maintainable, and predictable:
-
-- **One concern per stack**: avoid mixing unrelated services into a single stack.[web:48][web:49]
-- **Own directory per stack**: each stack has its own `docker-compose.yml` and optional `.env.example`.[web:47][web:52]
-- **Named volumes for stateful data**: use named volumes instead of anonymous volumes to ensure persistence and clarity.[web:49]
-- **Environment variables**: prefer `.env` files (copied from `.env.example`) for credentials, ports, and configuration.
-- **Networks**: define explicit networks where cross-stack communication is needed, or keep stacks isolated by default.
-- **Healthchecks**: define `healthcheck` for services that other containers depend on.[web:53]
-- **Profiles**: use Compose profiles when you want optional services (e.g., `debug`, `admin`, `demo`).[web:53]
-
-## Example: Monitoring Stack (Prometheus + Grafana)
-
-```bash
-stacks/monitoring/
-├── docker-compose.yml
-└── .env.example
-```
-
-`docker-compose.yml` (high level):
-
-- `prometheus` service with config volume
-- `grafana` service with data volume
-- Shared network `monitoring_net`
-- Named volumes `prometheus-data`, `grafana-data`[web:58]
-
-Usage:
-
-```bash
-cd stacks/monitoring
-cp .env.example .env
+cd monitoring-analytics
+cp .env.example .env   # GRAFANA_PASSWORD is required
 docker compose up -d
 ```
 
-Access:
+`GRAFANA_PASSWORD` has no default — Compose refuses to start without it.
+Retention is tunable via `PROMETHEUS_RETENTION` (default `15d`).
 
-- Prometheus: http://localhost:${PROMETHEUS_PORT}
-- Grafana: http://localhost:${GRAFANA_PORT}
+## granola-engineer plugin
 
-## Environment Files
+A Claude Code / Cursor plugin that connects the Granola MCP server to a set of
+engineering skills and slash commands: standups, action-item extraction,
+meeting-to-spec conversion, and ADR-style decision logs.
 
-Each stack can define an `.env.example` file with the most important configuration knobs:
+- Cursor reads `granola-engineer/.cursor-plugin/` and `.cursor-mcp.json`
+- Claude Code reads `granola-engineer/.claude-plugin/` and `.mcp.json`
 
-```env
-PROMETHEUS_PORT=9090
-GRAFANA_PORT=3000
-GRAFANA_ADMIN_USER=admin
-GRAFANA_ADMIN_PASSWORD=changeme
-```
+See [granola-engineer/README.md](granola-engineer/README.md) for installation,
+available skills and commands, and usage examples.
 
-Workflow:
+## CI
 
-1. Copy `.env.example` to `.env`.
-2. Adjust values for your environment.
-3. Run `docker compose` from the same directory; Compose automatically picks up `.env`.
+- **`ci.yml`** — yamllint over all YAML, `docker compose config` validation for
+  each stack (seeded from its `.env.example`), and a Trivy misconfiguration
+  scan (reports HIGH/CRITICAL without failing the build).
+- **`plugin-validate.yml`** — validates the granola-engineer plugin manifests,
+  MCP configs, and skill/command frontmatter.
+- **`security-hygiene.yml`** — runner hardening audit and a secret-pattern
+  scan over the repository.
 
-## Development vs Production
+## Contributing
 
-For some stacks it can be useful to maintain separate overrides:
-
-- `docker-compose.yml` — base config
-- `docker-compose.override.yml` — local/dev overrides
-- `docker-compose.prod.yml` — production-specific changes (e.g., restart policies, resource limits, different ports)[web:56][web:59]
-
-Examples:
-
-```bash
-# Local/dev
-docker compose up -d
-
-# Production-style run
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
-```
-
-Recommended production adjustments include:
-
-- Removing bind-mounts for application code
-- Setting `restart: unless-stopped` or `always`
-- Adding resource limits and healthchecks
-- Using external secrets / config mechanisms[web:53][web:56][web:57]
-
-## Best Practices
-
-- Keep each stack small and purpose-driven; resist 20+ container “monster” stacks.[web:48][web:50]
-- Use version control (git) for all Compose files, env examples, and configs.[web:47][web:60]
-- Document required ports, credentials, and initial setup steps in per-stack README snippets.
-- Prefer official images and follow Dockerfile best practices (multi-stage builds, minimal base images).[web:54]
-- Use `docker compose logs -f <service>` and healthchecks to debug startup issues.[web:53]
-- Treat stacks as disposable: persistent data lives in volumes or external services, not containers.
-
-## Roadmap
-
-- Add more stacks (databases, message brokers, observability tools, app templates).
-- Add Makefiles or helper scripts for common workflows (e.g., `make up`, `make down`, `make logs`).
-- Add CI to lint and validate compose files.
-- Add optional Traefik / nginx reverse-proxy stack for shared ingress.
-- Add documentation per stack, including diagrams and example use cases.
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and
+[SUPPORT.md](SUPPORT.md). Notable changes are tracked in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-Choose a license that fits your intended use, such as MIT, Apache-2.0, or a private internal license.
+MIT — see [LICENSE](LICENSE).
