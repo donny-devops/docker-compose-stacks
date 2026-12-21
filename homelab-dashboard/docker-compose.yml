@@ -9,6 +9,12 @@ name: homelab-dashboard
 #    - Heimdall    — application launcher              :7080
 #    - Uptime Kuma — service uptime monitor            :3001
 #    - Watchtower  — automatic image updater           (no port)
+#
+#  Only Traefik's :80/:443 listen on all interfaces. The Traefik dashboard
+#  (insecure API) and each app's direct port are bound to BIND_ADDRESS
+#  (default 127.0.0.1) so they are not reachable from the network without
+#  going through Traefik; the dashboard has no Traefik route by default. Set BIND_ADDRESS=0.0.0.0 in .env to restore LAN
+#  access to the direct ports.
 # ─────────────────────────────────────────────
 
 services:
@@ -33,14 +39,20 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      - "8080:8080"     # Traefik dashboard
+      - "${BIND_ADDRESS:-127.0.0.1}:8080:8080"     # Traefik dashboard (unauthenticated with api.insecure)
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - traefik-letsencrypt:/letsencrypt
     networks:
       - proxy
     labels:
-      - traefik.enable=true
+      # The dashboard router is off: with api.insecure it would publish the
+      # unauthenticated API on :80/:443 at traefik.$DOMAIN. Use
+      # http://127.0.0.1:8080 instead, or add an auth middleware (for example
+      # basicauth) to this router before setting traefik.enable=true.
+      - traefik.enable=false
       - traefik.http.routers.traefik.rule=Host(`traefik.${DOMAIN:-localhost}`)
       - traefik.http.routers.traefik.service=api@internal
 
@@ -63,7 +75,7 @@ services:
       - traefik.http.routers.homepage.entrypoints=web
       - traefik.http.services.homepage.loadbalancer.server.port=3000
     ports:
-      - "3000:3000"
+      - "${BIND_ADDRESS:-127.0.0.1}:3000:3000"
 
   # ── Container Management ───────────────────
   portainer:
@@ -79,11 +91,14 @@ services:
       - traefik.enable=true
       - traefik.http.routers.portainer.rule=Host(`portainer.${DOMAIN:-localhost}`)
       - traefik.http.routers.portainer.entrypoints=websecure
+      # Traefik terminates TLS (default self-signed certificate unless a
+      # certresolver is configured) and proxies to Portainer's HTTP port.
+      - traefik.http.routers.portainer.tls=true
       - traefik.http.services.portainer.loadbalancer.server.port=9000
-      - traefik.http.services.portainer.loadbalancer.server.scheme=https
+      - traefik.http.services.portainer.loadbalancer.server.scheme=http
     ports:
-      - "9443:9443"
-      - "9000:9000"
+      - "${BIND_ADDRESS:-127.0.0.1}:9443:9443"
+      - "${BIND_ADDRESS:-127.0.0.1}:9000:9000"
 
   # ── Application Launcher ───────────────────
   heimdall:
@@ -104,7 +119,7 @@ services:
       - traefik.http.routers.heimdall.entrypoints=web
       - traefik.http.services.heimdall.loadbalancer.server.port=80
     ports:
-      - "7080:80"
+      - "${BIND_ADDRESS:-127.0.0.1}:7080:80"
 
   # ── Uptime Monitor ─────────────────────────
   uptime-kuma:
@@ -121,7 +136,7 @@ services:
       - traefik.http.routers.uptime.entrypoints=web
       - traefik.http.services.uptime.loadbalancer.server.port=3001
     ports:
-      - "3001:3001"
+      - "${BIND_ADDRESS:-127.0.0.1}:3001:3001"
 
   # ── Automatic Image Updater ────────────────
   watchtower:
@@ -134,6 +149,8 @@ services:
       WATCHTOWER_NOTIFICATIONS: slack
       WATCHTOWER_NOTIFICATION_SLACK_HOOK_URL: ${SLACK_WEBHOOK_URL:-}
       WATCHTOWER_NOTIFICATION_SLACK_CHANNEL: ${SLACK_CHANNEL:-#homelab}
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
