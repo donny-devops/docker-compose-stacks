@@ -23,7 +23,9 @@ to copy from, and named volumes for persistent data.
 
 ## Prerequisites
 
-- Docker Engine with Docker Compose v2
+- Docker Engine 28.0 or later with Docker Compose v2. On older engines, hosts
+  on the same local network segment can reach ports published to
+  `127.0.0.1`, so the stacks' loopback bindings need a host firewall there.
 - For the plugin: Claude Code or Cursor, and a Granola account
 
 ## Stacks
@@ -44,8 +46,9 @@ network.
 
 ¹ Only 80/443 listen on all interfaces. The Traefik dashboard (8080) and the
 apps' direct ports bind to `BIND_ADDRESS` (default `127.0.0.1`); reach the
-apps through Traefik hostnames, or set `BIND_ADDRESS=0.0.0.0` in `.env` for
-direct LAN access.
+apps through Traefik hostnames (Portainer at `https://portainer.$DOMAIN`), or
+set `BIND_ADDRESS=0.0.0.0` in `.env` for direct LAN access. The dashboard has
+no Traefik route by default; add an auth middleware before enabling one.
 
 ```bash
 cd homelab-dashboard
