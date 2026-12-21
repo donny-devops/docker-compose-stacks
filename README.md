@@ -35,16 +35,22 @@ network.
 
 | Service      | Purpose                          | Ports            |
 | ------------ | -------------------------------- | ---------------- |
-| Traefik      | Reverse proxy + TLS termination  | 80, 443, 8080    |
+| Traefik      | Reverse proxy + TLS termination  | 80, 443, 8080¹   |
 | Homepage     | Start-page dashboard             | 3000             |
 | Portainer    | Container management UI          | 9000, 9443       |
 | Heimdall     | Application launcher             | 7080             |
 | Uptime Kuma  | Service uptime monitoring        | 3001             |
 | Watchtower   | Automatic image updates (04:00)  | —                |
 
+¹ Only 80/443 listen on all interfaces. The Traefik dashboard (8080) and the
+apps' direct ports bind to `BIND_ADDRESS` (default `127.0.0.1`); reach the
+apps through Traefik hostnames, or set `BIND_ADDRESS=0.0.0.0` in `.env` for
+direct LAN access.
+
 ```bash
 cd homelab-dashboard
 cp .env.example .env   # set DOMAIN, TZ, PUID/PGID
+docker compose config --quiet   # validate before starting
 docker compose up -d
 ```
 
@@ -76,6 +82,10 @@ docker compose up -d
 ```
 
 `GRAFANA_PASSWORD` has no default — Compose refuses to start without it.
+All published ports bind to `BIND_ADDRESS` (default `127.0.0.1`) because
+Prometheus, Alertmanager, Loki, cAdvisor and Jaeger are unauthenticated. Set
+`BIND_ADDRESS=0.0.0.0` to expose them (for example to accept OTLP from other
+hosts), preferably behind a firewall or reverse proxy.
 Retention is tunable via `PROMETHEUS_RETENTION` (default `15d`).
 
 ## granola-engineer plugin

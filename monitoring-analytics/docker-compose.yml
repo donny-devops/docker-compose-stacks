@@ -11,6 +11,12 @@ name: monitoring-analytics
 #    - Loki            — log aggregation                  :3100
 #    - Promtail        — log shipper → Loki               (no external port)
 #    - Jaeger          — distributed tracing UI + backend :16686
+#
+#  Published ports bind to BIND_ADDRESS (default 127.0.0.1). Prometheus,
+#  Alertmanager, Loki, cAdvisor and Jaeger have no authentication, so they
+#  are not exposed to the network by default. Set BIND_ADDRESS=0.0.0.0 in
+#  .env (ideally behind a firewall or reverse proxy) for LAN access, e.g.
+#  to receive OTLP traces from other hosts.
 # ─────────────────────────────────────────────
 
 services:
@@ -32,7 +38,7 @@ services:
       - ./config/prometheus/rules:/etc/prometheus/rules:ro
       - prometheus-data:/prometheus
     ports:
-      - "9090:9090"
+      - "${BIND_ADDRESS:-127.0.0.1}:9090:9090"
     networks:
       - monitoring
     depends_on:
@@ -62,7 +68,7 @@ services:
       - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./config/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
-      - "3000:3000"
+      - "${BIND_ADDRESS:-127.0.0.1}:3000:3000"
     networks:
       - monitoring
     depends_on:
@@ -87,7 +93,7 @@ services:
       - ./config/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - alertmanager-data:/alertmanager
     ports:
-      - "9093:9093"
+      - "${BIND_ADDRESS:-127.0.0.1}:9093:9093"
     networks:
       - monitoring
     healthcheck:
@@ -111,7 +117,7 @@ services:
       - /sys:/host/sys:ro
       - /:/host:ro,rslave
     ports:
-      - "9100:9100"
+      - "${BIND_ADDRESS:-127.0.0.1}:9100:9100"
     networks:
       - monitoring
     pid: host
@@ -131,7 +137,7 @@ services:
       - /var/lib/docker:/var/lib/docker:ro
       - /dev/disk/:/dev/disk:ro
     ports:
-      - "9101:8080"
+      - "${BIND_ADDRESS:-127.0.0.1}:9101:8080"
     networks:
       - monitoring
 
@@ -145,7 +151,7 @@ services:
       - ./config/loki/loki.yml:/etc/loki/loki.yml:ro
       - loki-data:/loki
     ports:
-      - "3100:3100"
+      - "${BIND_ADDRESS:-127.0.0.1}:3100:3100"
     networks:
       - monitoring
     healthcheck:
@@ -184,10 +190,10 @@ services:
     volumes:
       - jaeger-data:/badger
     ports:
-      - "16686:16686"   # Jaeger UI
-      - "4317:4317"     # OTLP gRPC
-      - "4318:4318"     # OTLP HTTP
-      - "6831:6831/udp" # Jaeger Thrift (legacy)
+      - "${BIND_ADDRESS:-127.0.0.1}:16686:16686"   # Jaeger UI
+      - "${BIND_ADDRESS:-127.0.0.1}:4317:4317"     # OTLP gRPC
+      - "${BIND_ADDRESS:-127.0.0.1}:4318:4318"     # OTLP HTTP
+      - "${BIND_ADDRESS:-127.0.0.1}:6831:6831/udp" # Jaeger Thrift (legacy)
     networks:
       - monitoring
 
