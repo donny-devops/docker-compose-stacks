@@ -148,11 +148,11 @@ services:
       - "3100:3100"
     networks:
       - monitoring
-    healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3100/ready"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
+    # No container healthcheck: the grafana/loki image ships without wget/curl
+    # (or a shell), so the previous wget-based check always reported unhealthy,
+    # which blocked promtail (depends_on condition: service_healthy) from ever
+    # starting. Readiness is still observable via GET http://localhost:3100/ready
+    # from the host, and Prometheus can scrape loki's own metrics.
 
   # ── Log Shipper ────────────────────────────
   promtail:
@@ -168,13 +168,28 @@ services:
       - monitoring
     depends_on:
       loki:
-        condition: service_healthy
+        condition: service_started
 
   # ── Distributed Tracing ────────────────────
+  # Docker creates named volumes owned by root, but Jaeger all-in-one runs as a
+  # non-root user and must write the persistent badger store. This init service
+  # fixes the volume ownership once before Jaeger starts, so badger (with
+  # BADGER_EPHEMERAL=false) can create /badger/data and /badger/key.
+  jaeger-init:
+    image: busybox:1.37
+    container_name: jaeger-init
+    command: ["sh", "-c", "chown -R 10001:10001 /badger"]
+    volumes:
+      - jaeger-data:/badger
+    networks:
+      - monitoring
+    restart: "no"
+
   jaeger:
     image: jaegertracing/all-in-one:latest
     container_name: jaeger
     restart: unless-stopped
+    user: "10001:10001"
     environment:
       COLLECTOR_OTLP_ENABLED: "true"
       SPAN_STORAGE_TYPE: badger
@@ -183,6 +198,9 @@ services:
       BADGER_DIRECTORY_KEY: /badger/key
     volumes:
       - jaeger-data:/badger
+    depends_on:
+      jaeger-init:
+        condition: service_completed_successfully
     ports:
       - "16686:16686"   # Jaeger UI
       - "4317:4317"     # OTLP gRPC
