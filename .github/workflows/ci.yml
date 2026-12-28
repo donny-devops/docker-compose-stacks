@@ -14,7 +14,7 @@ jobs:
     name: Lint YAML
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Install yamllint
         run: pip install yamllint
@@ -34,20 +34,22 @@ jobs:
           - homelab-dashboard
           - monitoring-analytics
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Validate ${{ matrix.stack }} compose file
         working-directory: ${{ matrix.stack }}
-        run: docker compose config --quiet
+        run: |
+          if [ -f .env.example ]; then cp .env.example .env; fi
+          docker compose config --quiet
 
   trivy-scan:
     name: Trivy config scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Run Trivy misconfiguration scan
-        uses: aquasecurity/trivy-action@v2
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: config
           scan-ref: .

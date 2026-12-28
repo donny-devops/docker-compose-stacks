@@ -40,11 +40,15 @@ PY
 # 3. MCP server declared
 python3 - <<'PY' || fail=1
 import json, sys
+URL = "https://mcp.granola.ai/mcp"
 for f in (".mcp.json", ".cursor-mcp.json"):
     d = json.load(open(f))
-    if "granola" not in d.get("mcpServers", {}):
+    srv = d.get("mcpServers", {}).get("granola")
+    if srv is None:
         print(f"FAIL: {f} does not declare a 'granola' MCP server", file=sys.stderr); sys.exit(1)
-print("OK:   granola MCP server declared in both configs")
+    if srv.get("url") != URL:
+        print(f"FAIL: {f} granola url is {srv.get('url')!r}, expected {URL!r}", file=sys.stderr); sys.exit(1)
+print("OK:   granola MCP server declared in both configs with expected URL")
 PY
 
 # 4. Frontmatter checks
